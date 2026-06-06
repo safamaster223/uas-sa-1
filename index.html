@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Optimasi Logistik Multi-Depot (Greedy + DP)</title>
+    <style>
+        /* CSS Dasar Dasbor */
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #f4f6f9;
+            color: #2c3e50;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        header {
+            margin-bottom: 25px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 15px;
+        }
+        header h1 {
+            font-size: 24px;
+            color: #1a365d;
+            margin: 0 0 5px 0;
+        }
+        header p {
+            color: #7f8c8d;
+            font-size: 14px;
+            margin: 0;
+        }
+        /* Layout Menggunakan Tabel Standard agar Rapi dan Sederhana */
+        .main-layout {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 20px 0;
+        }
+        .column {
+            vertical-align: top;
+            padding: 0;
+        }
+        .card {
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+            border: 1px solid #e2e8f0;
+        }
+        .card h2 {
+            font-size: 16px;
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            border-left: 4px solid #3498db;
+            padding-left: 10px;
+        }
+        .depot-section {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .depot-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #1e3a8a;
+            margin-bottom: 10px;
+            border-bottom: 1px dashed #cbd5e1;
+            padding-bottom: 5px;
+        }
+        .table-data {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .table-data th, .table-data td {
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .table-data th {
+            background-color: #f1f5f9;
+            font-weight: 600;
+        }
+        .form-group {
+            margin-bottom: 10px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .form-control {
+            width: 100%;
+            padding: 6px 10px;
+            font-size: 13px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+        }
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+        .result-container {
+            background-color: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 6px;
+            padding: 15px;
+            font-size: 13px;
+            min-height: 150px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <header>
+        <h1>Sistem Optimasi Distribusi Logistik Multi-Depot</h1>
+        <p>Alur: Pusat Utama &rarr; Depot Wilayah &rarr; Toko Sekitar (DP Knapsack & Greedy)</p>
+    </header>
+
+    <table class="main-layout">
+        <tr>
+            
+            <td class="column" style="width: 45%;">
+                
+        <div class="card">
+    <h2>Ketersediaan & Kuota Armada Hari Ini</h2>
+    <table class="table-data">
+        <thead>
+            <tr>
+                <th>Jenis Armada</th>
+                <th>Kapasitas Max</th>
+                <th>Biaya Jalan</th>
+                <th>Kuota Harian</th>
+            </tr>
+        </thead>
+        <tbody id="fleet-table-body">
+            <tr>
+                <td>Truk Ringan (A)</td>
+                <td>1,000 kg</td>
+                <td>Rp 300,000</td>
+                <td><b id="kuota-a">3 Unit</b></td>
+            </tr>
+            <tr>
+                <td>Truk Medium (B)</td>
+                <td>3,000 kg</td>
+                <td>Rp 750,000</td>
+                <td><b id="kuota-b">2 Unit</b></td>
+            </tr>
+            <tr>
+                <td>Truk Heavy (C)</td>
+                <td>7,000 kg</td>
+                <td>Rp 1,500,000</td>
+                <td><b id="kuota-c">2 Unit</b></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+               <div class="card">
+    <h2>Input Beban Harian Toko Wilayah</h2>
+    <form id="logistic-form" onsubmit="return false;">
+        
+        <div id="dynamic-inputs-container"></div>
+
+        <button type="button" id="btn-calculate" class="btn-primary" style="margin-top: 10px;">Proses & Optimasi Rute</button>
+    </form>
+</div>
+            </td>
+
+            <td class="column" style="width: 55%;">
+                
+                <div class="card">
+                    <h2>Struktur Informasi Distribusi Jarak Statis</h2>
+                    <p style="font-size: 13px; margin: 0 0 10px 0; color: #7f8c8d;">
+                        Sistem mendistribusikan barang dari Pusat ke Depot Wilayah, kemudian dilanjutkan ke toko terdekat.
+                    </p>
+                    <table class="table-data">
+                        <thead>
+                            <tr>
+                                <th>Dari &rarr; Ke</th>
+                                <th>Jarak Tetap</th>
+                                <th>Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Pusat Utama &rarr; Depot Utara</td>
+                                <td>6 km</td>
+                                <td>Rute Utama Sektor Utara</td>
+                            </tr>
+                            <tr>
+                                <td>Pusat Utama &rarr; Depot Selatan</td>
+                                <td>9 km</td>
+                                <td>Rute Utama Sektor Selatan</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h2>Hasil Kalkulasi Optimasi (Greedy + DP)</h2>
+                    <div id="output-result-panel" class="result-container">
+                        Sistem siap. Masukkan angka beban kebutuhan toko di sebelah kiri, lalu tekan tombol <b>"Proses & Optimasi Rute"</b>.
+                    </div>
+                </div>
+
+            </td>
+
+        </tr>
+    </table>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
